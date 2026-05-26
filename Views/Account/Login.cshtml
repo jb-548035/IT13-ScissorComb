@@ -1,0 +1,72 @@
+@model ScissorCombApp.Models.LoginViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Login";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Scissor & Comb</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="auth-split-container">
+        <!-- Left Column: Premium Barbershop Graphics with Background Image -->
+        <div class="auth-split-image login-bg">
+            <div class="auth-overlay"></div>
+            <div class="auth-brand">
+                <img src="~/images/logo.png" alt="Scissor & Comb" class="logo">
+                <h1>SCISSOR <span>& COMB</span></h1>
+                <p>Experience the convenience of modern scheduling and personalized barbershop care.</p>
+            </div>
+        </div>
+
+        <!-- Right Column: Login Form -->
+        <div class="auth-split-form">
+            <div class="mobile-logo">
+                <img src="~/images/logo.png" alt="Logo" height="60">
+                <h2 class="h4 mt-3 font-weight-bold">Welcome Back!</h2>
+            </div>
+
+            <h2 class="d-none d-lg-block">Welcome Back!</h2>
+            <p class="text-muted small mb-4">Sign in to book appointments or manage operations.</p>
+
+            <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                <div class="form-group mb-3">
+                    <label asp-for="Email" class="form-label">EMAIL ADDRESS</label>
+                    <input asp-for="Email" class="form-control" placeholder="name@example.com" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group mb-3">
+                    <label asp-for="Password" class="form-label">PASSWORD</label>
+                    <input asp-for="Password" class="form-control" type="password" placeholder="••••••••" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe" class="form-check-label small text-muted">Remember me on this device</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-3 mb-3">Login</button>
+
+                <div class="text-center">
+                    <span class="text-muted small">Don't have an account? </span>
+                    <a asp-action="Register" class="small fw-bold" style="color: var(--primary); text-decoration: none;">Create Account</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+</body>
+</html>

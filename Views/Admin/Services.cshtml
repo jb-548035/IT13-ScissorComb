@@ -1,0 +1,164 @@
+@model IEnumerable<ScissorCombApp.Models.Service>
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Services Catalog";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="h5 mb-0 font-weight-bold text-uppercase" style="color: var(--dark-slate); letter-spacing: 0.5px;">Services Offered</h3>
+    
+    <button class="btn btn-outline-success font-weight-bold d-flex align-items-center gap-2" style="border-width: 2px;" data-bs-toggle="modal" data-bs-target="#newServiceModal">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        Add New Service
+    </button>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="custom-table-container">
+    <table class="custom-table">
+        <thead>
+            <tr>
+                <th>Service Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Duration</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td><strong>@s.ServiceName</strong></td>
+                    <td>@s.Category</td>
+                    <td><strong>$@s.BasePrice.ToString("F2")</strong></td>
+                    <td>@s.DefaultDurationMinutes mins</td>
+                    <td>
+                        <span class="badge @(s.IsActive ? "bg-success" : "bg-secondary")">
+                            @(s.IsActive ? "Active" : "Inactive")
+                        </span>
+                    </td>
+                    <td>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-outline-secondary py-1 px-2 font-weight-bold" data-bs-toggle="modal" data-bs-target="#editServiceModal-@s.ServiceId">
+                                Edit
+                            </button>
+                            <form asp-action="DeleteService" method="post" onsubmit="return confirm('Are you sure you want to delete this service?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@s.ServiceId" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2 font-weight-bold">Delete</button>
+                            </form>
+                        </div>
+
+                        <!-- Edit Service Modal -->
+                        <div class="modal fade" id="editServiceModal-@s.ServiceId" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title font-weight-bold">Edit Service Details</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <form asp-action="SaveService" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="ServiceId" value="@s.ServiceId" />
+                                        <div class="modal-body text-start">
+                                            <div class="mb-3">
+                                                <label class="form-label font-weight-bold text-muted small">Service Name</label>
+                                                <input type="text" name="ServiceName" class="form-control" value="@s.ServiceName" required />
+                                            </div>
+                                            <div class="row mb-3">
+                                                <div class="col-6">
+                                                    <label class="form-label font-weight-bold text-muted small">Price ($)</label>
+                                                    <input type="number" name="BasePrice" class="form-control" value="@s.BasePrice" step="0.01" required />
+                                                </div>
+                                                <div class="col-6">
+                                                    <label class="form-label font-weight-bold text-muted small">Duration (minutes)</label>
+                                                    <input type="number" name="DefaultDurationMinutes" class="form-control" value="@s.DefaultDurationMinutes" required />
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label font-weight-bold text-muted small">Category</label>
+                                                <select name="Category" class="form-select">
+                                                    <option value="Haircut" selected="@(s.Category == "Haircut")">Haircut</option>
+                                                    <option value="Shave" selected="@(s.Category == "Shave")">Shave</option>
+                                                    <option value="Coloring" selected="@(s.Category == "Coloring")">Coloring</option>
+                                                    <option value="Treatment" selected="@(s.Category == "Treatment")">Treatment</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-check mb-3">
+                                                <input type="checkbox" name="IsActive" class="form-check-input" value="true" checked="@s.IsActive" id="edit-active-@s.ServiceId" />
+                                                <input type="hidden" name="IsActive" value="false" />
+                                                <label class="form-check-label small text-muted" for="edit-active-@s.ServiceId">Active and Available for Booking</label>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                                            <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- New Service Modal -->
+<div class="modal fade" id="newServiceModal" tabindex="-1" aria-labelledby="newServiceModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title font-weight-bold" id="newServiceModalLabel">Add New Barbershop Service</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="SaveService" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body text-start">
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold text-muted small">Service Name</label>
+                        <input type="text" name="ServiceName" class="form-control" placeholder="e.g. Royal Shave & Haircut" required />
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label font-weight-bold text-muted small">Price ($)</label>
+                            <input type="number" name="BasePrice" class="form-control" placeholder="30.00" step="0.01" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label font-weight-bold text-muted small">Duration (minutes)</label>
+                            <input type="number" name="DefaultDurationMinutes" class="form-control" placeholder="45" required />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold text-muted small">Category</label>
+                        <select name="Category" class="form-select">
+                            <option value="Haircut">Haircut</option>
+                            <option value="Shave">Shave</option>
+                            <option value="Coloring">Coloring</option>
+                            <option value="Treatment">Treatment</option>
+                        </select>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="IsActive" class="form-check-input" value="true" checked id="new-active" />
+                        <input type="hidden" name="IsActive" value="false" />
+                        <label class="form-check-label small text-muted" for="new-active">Active and Available for Booking</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Add Service</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

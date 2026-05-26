@@ -1,0 +1,664 @@
+﻿@using System.Text.Json
+@using ScissorCombApp.Models.ViewModels
+
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Reports & Analytics";
+}
+
+<div class="container-fluid py-4">
+
+    <!-- PAGE HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Reports & Analytics</h2>
+            <p class="text-muted mb-0">
+                Monitor performance, revenue, services, and customer insights.
+            </p>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-dark" onclick="window.print()">
+                <i class="fas fa-print me-2"></i>Print
+            </button>
+        </div>
+    </div>
+
+    <!-- METRICS -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Revenue</h6>
+                    <h3 class="fw-bold text-success">
+                        ₱@(((decimal)(ViewBag.TotalRevenue ?? 0)).ToString("N2"))
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Monthly Revenue</h6>
+                    <h3 class="fw-bold text-primary">
+                        ₱@(((decimal)(ViewBag.MonthlyRevenue ?? 0)).ToString("N2"))
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Appointments</h6>
+                    <h3 class="fw-bold">
+                        @(ViewBag.TotalAppointments ?? 0)
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Customer Retention</h6>
+                    <h3 class="fw-bold text-warning">
+                        @(((decimal)(ViewBag.CustomerRetentionRate ?? 0)).ToString("F1"))%
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- CHARTS -->
+    <div class="row g-4 mb-4">
+
+        <!-- REVENUE -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Daily Revenue</h5>
+                </div>
+
+                <div class="card-body">
+                    <canvas id="revenueChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- SERVICES -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Top Services</h5>
+                </div>
+
+                <div class="card-body">
+                    <canvas id="serviceChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- BARBERS -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Employee Performance</h5>
+                </div>
+
+                <div class="card-body">
+                    <canvas id="barberChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- MONTHLY -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Monthly Revenue Trends</h5>
+                </div>
+
+                <div class="card-body">
+                    <canvas id="monthlyTrendsChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- REPORT GENERATOR -->
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white">
+            <h5 class="mb-0 fw-bold">
+                Generate Reports
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-3">
+                    <label class="form-label">Report Type</label>
+
+                    <select id="reportType" class="form-select">
+                        <option value="Revenue">Revenue Report</option>
+                        <option value="CustomerRetention">Customer Retention</option>
+                        <option value="EmployeePerformance">Employee Performance</option>
+                        <option value="ServicePopularity">Service Popularity</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Start Date</label>
+
+                    <input type="date"
+                           id="startDate"
+                           class="form-control"
+                           value="@DateTime.Today.AddMonths(-1).ToString("yyyy-MM-dd")" />
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">End Date</label>
+
+                    <input type="date"
+                           id="endDate"
+                           class="form-control"
+                           value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                </div>
+
+                <div class="col-md-3 d-flex align-items-end">
+                    <button class="btn btn-primary w-100"
+                            onclick="generateReport()">
+                        <i class="fas fa-chart-bar me-2"></i>
+                        Generate Report
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- EXPORT BUTTONS -->
+            <div class="d-flex gap-2 mb-4">
+
+                <button class="btn btn-success"
+                        onclick="exportCSV()">
+                    <i class="fas fa-file-csv me-2"></i>
+                    Export CSV
+                </button>
+
+                <button class="btn btn-danger"
+                        onclick="exportPDF()">
+                    <i class="fas fa-file-pdf me-2"></i>
+                    Export PDF
+                </button>
+
+            </div>
+
+            <!-- REPORT OUTPUT -->
+            <div id="reportResults">
+
+                <div class="alert alert-info">
+                    Select report type and date range then click
+                    <strong>Generate Report</strong>.
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <!-- CHART.JS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+
+        const reportTypeSelect = document.getElementById('reportType');
+        const startDateInput = document.getElementById('startDate');
+        const endDateInput = document.getElementById('endDate');
+        const reportResultsDiv = document.getElementById('reportResults');
+
+        // ============================
+        // REVENUE CHART
+        // ============================
+
+        const revenueData =
+        @Html.Raw(JsonSerializer.Serialize(ViewBag.DailyRevenue ?? new List<ChartData>()));
+
+        const revenueCtx = document.getElementById('revenueChart');
+
+        if (revenueCtx && revenueData.length > 0) {
+
+        new Chart(revenueCtx, {
+        type: 'line',
+
+        data: {
+        labels: revenueData.map(d => d.Label),
+
+        datasets: [{
+        label: 'Revenue (₱)',
+        data: revenueData.map(d => d.Value),
+        borderColor: '#c6a43b',
+        backgroundColor: 'rgba(198,164,59,0.1)',
+        fill: true,
+        tension: 0.4
+        }]
+        },
+
+        options: {
+        responsive: true,
+        maintainAspectRatio: true
+        }
+        });
+        }
+
+        // ============================
+        // SERVICE CHART
+        // ============================
+
+        const serviceData =
+        @Html.Raw(JsonSerializer.Serialize(ViewBag.ServiceStats ?? new List<ChartData>()));
+
+        const serviceCtx = document.getElementById('serviceChart');
+
+        if (serviceCtx && serviceData.length > 0) {
+
+        new Chart(serviceCtx, {
+        type: 'doughnut',
+
+        data: {
+        labels: serviceData.map(d => d.Label),
+
+        datasets: [{
+        data: serviceData.map(d => d.Value),
+
+        backgroundColor: [
+        '#c6a43b',
+        '#1e222b',
+        '#28a745',
+        '#17a2b8',
+        '#ffc107'
+        ]
+        }]
+        },
+
+        options: {
+        responsive: true,
+        maintainAspectRatio: true
+        }
+        });
+        }
+
+        // ============================
+        // BARBER CHART
+        // ============================
+
+        const barberData =
+        @Html.Raw(JsonSerializer.Serialize(ViewBag.EmployeeStats ?? new List<ChartData>()));
+
+        const barberCtx = document.getElementById('barberChart');
+
+        if (barberCtx && barberData.length > 0) {
+
+        new Chart(barberCtx, {
+        type: 'bar',
+
+        data: {
+        labels: barberData.map(d => d.Label),
+
+        datasets: [{
+        label: 'Appointments Completed',
+        data: barberData.map(d => d.Value),
+        backgroundColor: '#1e222b',
+        borderRadius: 5
+        }]
+        },
+
+        options: {
+        responsive: true,
+        maintainAspectRatio: true
+        }
+        });
+        }
+
+        // ============================
+        // MONTHLY TRENDS
+        // ============================
+
+        const monthlyData =
+        @Html.Raw(JsonSerializer.Serialize(ViewBag.MonthlyTrends ?? new List<ChartData>()));
+
+        const monthlyCtx = document.getElementById('monthlyTrendsChart');
+
+        if (monthlyCtx && monthlyData.length > 0) {
+
+        new Chart(monthlyCtx, {
+        type: 'line',
+
+        data: {
+        labels: monthlyData.map(d => d.Label),
+
+        datasets: [{
+        label: 'Monthly Revenue',
+        data: monthlyData.map(d => d.Value),
+        borderColor: '#28a745',
+        backgroundColor: 'rgba(40,167,69,0.1)',
+        fill: true,
+        tension: 0.4
+        }]
+        },
+
+        options: {
+        responsive: true,
+        maintainAspectRatio: true
+        }
+        });
+        }
+
+        // ============================
+        // GENERATE REPORT
+        // ============================
+
+        async function generateReport() {
+
+        const reportType = reportTypeSelect.value;
+        const startDate = startDateInput.value;
+        const endDate = endDateInput.value;
+
+        if (!startDate || !endDate) {
+
+        alert('Please select dates.');
+        return;
+        }
+
+        reportResultsDiv.innerHTML = `
+        <div class="text-center py-5">
+        <i class="fas fa-spinner fa-spin fa-2x"></i>
+        <p class="mt-3">Generating report...</p>
+        </div>
+        `;
+
+        const formData = new FormData();
+
+        formData.append('startDate', startDate);
+        formData.append('endDate', endDate);
+        formData.append('reportType', reportType);
+
+        try {
+
+        const response = await fetch('/Admin/GetReportData', {
+        method: 'POST',
+        body: formData
+        });
+
+        if (!response.ok) {
+        throw new Error('Failed');
+        }
+
+        const data = await response.json();
+
+        displayReport(data, reportType);
+
+        } catch (error) {
+
+        console.error(error);
+
+        reportResultsDiv.innerHTML = `
+        <div class="alert alert-danger">
+        Failed to generate report.
+        </div>
+        `;
+        }
+        }
+
+        // ============================
+        // DISPLAY REPORT
+        // ============================
+
+        function displayReport(data, reportType) {
+
+        let html = '';
+
+        // =========================
+        // REVENUE
+        // =========================
+
+        if (reportType === 'Revenue') {
+
+        html += `
+        <h4 class="mb-3">Revenue Report</h4>
+
+        <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+
+        <thead class="table-dark">
+        <tr>
+        <th>Date</th>
+        <th>Customer</th>
+        <th>Barber</th>
+        <th>Service</th>
+        <th>Amount</th>
+        <th>Status</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        `;
+
+        data.revenueReport.forEach(item => {
+
+        html += `
+        <tr>
+        <td>${new Date(item.date).toLocaleDateString()}</td>
+        <td>${item.customerName}</td>
+        <td>${item.barberName}</td>
+        <td>${item.serviceName}</td>
+        <td>₱${item.amount}</td>
+        <td>${item.status}</td>
+        </tr>
+        `;
+        });
+
+        html += `
+        </tbody>
+        </table>
+        </div>
+        `;
+        }
+
+        // =========================
+        // CUSTOMER RETENTION
+        // =========================
+
+        if (reportType === 'CustomerRetention') {
+
+        html += `
+        <h4 class="mb-3">Customer Retention Report</h4>
+
+        <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+
+        <thead class="table-dark">
+        <tr>
+        <th>Customer</th>
+        <th>Email</th>
+        <th>Visits</th>
+        <th>Loyalty</th>
+        <th>Points</th>
+        <th>Total Spent</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        `;
+
+        data.customerRetentionReport.forEach(item => {
+
+        html += `
+        <tr>
+        <td>${item.customerName}</td>
+        <td>${item.email}</td>
+        <td>${item.totalVisits}</td>
+        <td>${item.loyaltyLevel}</td>
+        <td>${item.loyaltyPoints}</td>
+        <td>₱${item.totalSpent}</td>
+        </tr>
+        `;
+        });
+
+        html += `
+        </tbody>
+        </table>
+        </div>
+        `;
+        }
+
+        // =========================
+        // EMPLOYEE PERFORMANCE
+        // =========================
+
+        if (reportType === 'EmployeePerformance') {
+
+        html += `
+        <h4 class="mb-3">Employee Performance Report</h4>
+
+        <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+
+        <thead class="table-dark">
+        <tr>
+        <th>Employee</th>
+        <th>Appointments</th>
+        <th>Revenue</th>
+        <th>Commission</th>
+        <th>Rating</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        `;
+
+        data.employeePerformanceReport.forEach(item => {
+
+        html += `
+        <tr>
+        <td>${item.employeeName}</td>
+        <td>${item.totalAppointments}</td>
+        <td>₱${item.totalRevenue}</td>
+        <td>₱${item.commissionEarned}</td>
+        <td>${item.avgRating.toFixed(1)}</td>
+        </tr>
+        `;
+        });
+
+        html += `
+        </tbody>
+        </table>
+        </div>
+        `;
+        }
+
+        // =========================
+        // SERVICE POPULARITY
+        // =========================
+
+        if (reportType === 'ServicePopularity') {
+
+        html += `
+        <h4 class="mb-3">Service Popularity Report</h4>
+
+        <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+
+        <thead class="table-dark">
+        <tr>
+        <th>Service</th>
+        <th>Bookings</th>
+        <th>Revenue</th>
+        <th>Category</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        `;
+
+        data.servicePopularityReport.forEach(item => {
+
+        html += `
+        <tr>
+        <td>${item.serviceName}</td>
+        <td>${item.timesBooked}</td>
+        <td>₱${item.totalRevenue}</td>
+        <td>${item.category}</td>
+        </tr>
+        `;
+        });
+
+        html += `
+        </tbody>
+        </table>
+        </div>
+        `;
+        }
+
+        reportResultsDiv.innerHTML = html;
+        }
+
+        // ============================
+        // EXPORT CSV
+        // ============================
+
+        function exportCSV() {
+
+        const form = document.createElement('form');
+
+        form.method = 'POST';
+        form.action = '/Admin/ExportToCSV';
+
+        form.innerHTML = `
+        <input type="hidden" name="startDate" value="${startDateInput.value}">
+        <input type="hidden" name="endDate" value="${endDateInput.value}">
+        <input type="hidden" name="reportType" value="${reportTypeSelect.value}">
+        `;
+
+        document.body.appendChild(form);
+
+        form.submit();
+
+        document.body.removeChild(form);
+        }
+
+        // ============================
+        // EXPORT PDF
+        // ============================
+
+        function exportPDF() {
+
+        const form = document.createElement('form');
+
+        form.method = 'POST';
+        form.action = '/Admin/ExportToPDF';
+
+        form.innerHTML = `
+        <input type="hidden" name="startDate" value="${startDateInput.value}">
+        <input type="hidden" name="endDate" value="${endDateInput.value}">
+        <input type="hidden" name="reportType" value="${reportTypeSelect.value}">
+        `;
+
+        document.body.appendChild(form);
+
+        form.submit();
+
+        document.body.removeChild(form);
+        }
+
+    </script>
+}

@@ -1,0 +1,116 @@
+@model ScissorCombApp.Models.User
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Customer Profile: " + Model.FullName;
+}
+
+<div class="mb-3">
+    <a asp-action="Customers" class="btn btn-secondary btn-sm">← Back to CRM List</a>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row g-4">
+    <!-- Left Column: CRM Profile Editor -->
+    <div class="col-lg-5">
+        <div class="profile-card">
+            <h4 class="h5 border-bottom pb-2 mb-4 text-uppercase font-weight-bold" style="color: var(--dark-slate);">Customer CRM File</h4>
+            
+            <form asp-action="UpdateClientProfile" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="userId" value="@Model.UserId" />
+
+                <div class="mb-3">
+                    <label class="form-label font-weight-bold text-muted small">Style Formula (e.g. Haircut Details, Blades, Clipper Length)</label>
+                    <textarea name="styleFormula" rows="4" class="form-control" placeholder="low skin fade, 1.5 on top, use texturizing shears...">@Model.StyleFormula</textarea>
+                    <small class="text-muted small">Update during appointment to track preferences.</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label font-weight-bold text-muted small">Preference Notes (e.g. Products, Beverages, Scalp Sensitivity)</label>
+                    <textarea name="preferenceNotes" rows="3" class="form-control" placeholder="Prefers matte clay, sensitive skin, likes espresso...">@Model.PreferenceNotes</textarea>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <label class="form-label font-weight-bold text-muted small">Customer Status</label>
+                        <select name="status" class="form-select">
+                            <option value="Active" selected="@(Model.Status == "Active")">Active</option>
+                            <option value="Inactive" selected="@(Model.Status == "Inactive")">Inactive</option>
+                            <option value="Banned" selected="@(Model.Status == "Banned")">Banned</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label font-weight-bold text-muted small">Loyalty Points</label>
+                        <input type="number" name="loyaltyPoints" class="form-control" value="@Model.LoyaltyPoints" min="0" />
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-sm px-4 w-100">Update CRM Record</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right Column: Visit History -->
+    <div class="col-lg-7">
+        <h4 class="h5 mb-3 font-weight-bold text-uppercase" style="color: var(--dark-slate);">Visit & Service History</h4>
+        
+        <div class="custom-table-container">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Barber</th>
+                        <th>Date & Time</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Appointments.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">
+                                No visits or appointments recorded.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var app in Model.Appointments.OrderByDescending(a => a.AppointmentDatetime))
+                        {
+                            var serviceName = app.AppointmentServices.FirstOrDefault()?.Service.ServiceName ?? "Custom Service";
+                            var badgeClass = app.Status switch
+                            {
+                                "Pending" => "badge-pending",
+                                "Confirmed" => "badge-confirmed",
+                                "Completed" => "badge-completed",
+                                "Cancelled" => "badge-cancelled",
+                                _ => "badge-secondary"
+                            };
+
+                            <tr>
+                                <td><strong>@serviceName</strong></td>
+                                <td>@app.Employee.FullName</td>
+                                <td>
+                                    <span class="d-block small">@app.AppointmentDatetime.ToString("yyyy-MM-dd")</span>
+                                    <small class="text-muted">@app.AppointmentDatetime.ToString("hh:mm tt")</small>
+                                </td>
+                                <td>$@app.TotalPrice.ToString("F2")</td>
+                                <td>
+                                    <span class="badge-status @badgeClass">@app.Status</span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

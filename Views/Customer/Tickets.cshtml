@@ -1,0 +1,119 @@
+@model IEnumerable<ScissorCombApp.Models.SupportTicket>
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Support Center";
+}
+
+<div class="row g-4">
+    <!-- Left Column: Create Ticket Form -->
+    <div class="col-lg-5">
+        <div class="profile-card">
+            <h4 class="h5 border-bottom pb-2 mb-4 text-uppercase font-weight-bold" style="color: var(--dark-slate);">Open Support Ticket</h4>
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            <form asp-action="CreateTicket" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label class="form-label font-weight-bold text-muted small">Ticket Category</label>
+                    <select name="ticketType" class="form-select">
+                        <option value="Inquiry">General Inquiry</option>
+                        <option value="Complaint">Complaint</option>
+                        <option value="Request">Special Request</option>
+                        <option value="Feedback">Feedback</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label font-weight-bold text-muted small">Priority Level</label>
+                    <select name="priority" class="form-select">
+                        <option value="Low">Low - General Question</option>
+                        <option value="Medium" selected>Medium - Normal Support</option>
+                        <option value="High">High - Urgent Booking Issue</option>
+                        <option value="Urgent">Urgent - Billing/Account Blocked</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label font-weight-bold text-muted small">Subject</label>
+                    <input name="subject" class="form-control" placeholder="Brief summary of the issue" required />
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label font-weight-bold text-muted small">Detailed Description</label>
+                    <textarea name="description" rows="4" class="form-control" placeholder="Describe the issue in detail..." required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-sm px-4 w-100">Submit Ticket</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right Column: Ticket History -->
+    <div class="col-lg-7">
+        <h4 class="h5 mb-3 font-weight-bold text-uppercase" style="color: var(--dark-slate);">Your Ticket History</h4>
+
+        @if (!Model.Any())
+        {
+            <div class="profile-card text-center text-muted py-5">
+                No tickets opened yet. If you have any inquiries or issues, open a ticket on the left.
+            </div>
+        }
+        else
+        {
+            foreach (var ticket in Model)
+            {
+                var priorityBadge = ticket.Priority switch
+                {
+                    "Low" => "bg-light text-dark",
+                    "Medium" => "bg-info text-white",
+                    "High" => "bg-warning text-dark",
+                    "Urgent" => "bg-danger text-white",
+                    _ => "bg-secondary"
+                };
+
+                var statusBadge = ticket.Status switch
+                {
+                    "Open" => "badge-pending",
+                    "InProgress" => "badge-confirmed",
+                    "Resolved" => "badge-completed",
+                    "Closed" => "badge-cancelled",
+                    _ => "badge-secondary"
+                };
+
+                <div class="profile-card mb-3 p-3">
+                    <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-2">
+                        <div>
+                            <h5 class="h6 mb-0 font-weight-bold">#@ticket.TicketId - @ticket.Subject</h5>
+                            <small class="text-muted">Opened on @ticket.CreatedAt.ToString("MMM dd, yyyy hh:mm tt")</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <span class="badge @priorityBadge font-weight-bold small">@ticket.Priority</span>
+                            <span class="badge-status @statusBadge">@ticket.Status</span>
+                        </div>
+                    </div>
+                    <p class="small text-secondary mb-2" style="white-space: pre-wrap;">@ticket.Description</p>
+                    
+                    @if (!string.IsNullOrEmpty(ticket.ResolutionNotes))
+                    {
+                        <div class="bg-light p-2 rounded border border-success mt-2">
+                            <span class="text-success small d-block font-weight-bold">Resolution Notes:</span>
+                            <p class="small mb-0 text-dark">@ticket.ResolutionNotes</p>
+                            @if (ticket.ResolvedAt.HasValue)
+                            {
+                                <small class="text-muted d-block mt-1">Resolved at @ticket.ResolvedAt.Value.ToString("MMM dd, yyyy hh:mm tt")</small>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>

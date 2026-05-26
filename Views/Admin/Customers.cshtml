@@ -1,0 +1,59 @@
+@model IEnumerable<ScissorCombApp.Models.User>
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "CRM Customer Management";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="h5 mb-0 font-weight-bold text-uppercase" style="color: var(--dark-slate); letter-spacing: 0.5px;">Customer Records & Loyalty</h3>
+</div>
+
+<div class="custom-table-container">
+    <table class="custom-table">
+        <thead>
+            <tr>
+                <th>Customer Name</th>
+                <th>Contact Info</th>
+                <th>Loyalty Tier</th>
+                <th>Loyalty Points</th>
+                <th>Last Visit</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                var statusClass = c.Status switch
+                {
+                    "Active" => "text-success",
+                    "Inactive" => "text-muted",
+                    "Banned" => "text-danger",
+                    _ => ""
+                };
+
+                <tr>
+                    <td>
+                        <strong>@c.FullName</strong><br/>
+                        <small class="text-muted">Registered: @c.CreatedAt.ToString("yyyy-MM-dd")</small>
+                    </td>
+                    <td>
+                        <span class="d-block">@c.Email</span>
+                        <small class="text-muted">@c.ContactNum</small>
+                    </td>
+                    <td>
+                        <span class="badge bg-warning text-dark font-weight-bold">@(c.CustomerLoyalty?.LoyaltyLevel ?? "Bronze")</span>
+                    </td>
+                    <td><strong>@c.LoyaltyPoints</strong> pts</td>
+                    <td>@(c.LastVisit?.ToString("yyyy-MM-dd hh:mm tt") ?? "No visits recorded yet")</td>
+                    <td><strong class="@statusClass">@c.Status</strong></td>
+                    <td>
+                        <a asp-action="CustomerDetail" asp-route-id="@c.UserId" class="btn btn-sm btn-outline-secondary py-1 px-2 font-weight-bold">
+                            View Profile
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

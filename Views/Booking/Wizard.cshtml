@@ -1,0 +1,354 @@
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Book Appointment";
+}
+
+<div class="container py-2" style="max-width: 800px;">
+    <!-- Wizard Progress circles -->
+    <div class="wizard-steps">
+        <div class="wizard-step active" id="stepIndicator-1">1</div>
+        <div class="wizard-step" id="stepIndicator-2">2</div>
+        <div class="wizard-step" id="stepIndicator-3">3</div>
+        <div class="wizard-step" id="stepIndicator-4">4</div>
+    </div>
+
+    <!-- Antiforgery token container -->
+    <form id="bookingForm">
+        @Html.AntiForgeryToken()
+    </form>
+
+    <!-- Step 1: Select Service -->
+    <div class="wizard-card" id="stepPanel-1">
+        <div class="mb-4">
+            <h3 class="h4" style="font-weight: 700; color: var(--dark-slate);">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-2 text-warning"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="9.8" y1="8.2" x2="20" y2="17"></line><line x1="9.8" y1="15.8" x2="20" y2="7"></line></svg>
+                Select Service
+            </h3>
+            <p class="text-muted small">Choose the service you'd like to book today.</p>
+        </div>
+        <div id="servicesList" class="mb-4">
+            <div class="text-center py-4">
+                <div class="spinner-border text-warning" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex justify-content-end">
+            <button class="btn btn-primary" id="btnNext-1" disabled onclick="goToStep(2)">Next</button>
+        </div>
+    </div>
+
+    <!-- Step 2: Select Barber -->
+    <div class="wizard-card d-none" id="stepPanel-2">
+        <div class="mb-4">
+            <h3 class="h4" style="font-weight: 700; color: var(--dark-slate);">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-2 text-warning"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                Select Barber
+            </h3>
+            <p class="text-muted small">Select your preferred barber/stylist.</p>
+        </div>
+        <div id="barbersList" class="mb-4">
+            <!-- Loaded dynamically -->
+        </div>
+        <div class="d-flex justify-content-between">
+            <button class="btn btn-secondary" onclick="goToStep(1)">Previous</button>
+            <button class="btn btn-primary" id="btnNext-2" disabled onclick="goToStep(3)">Next</button>
+        </div>
+    </div>
+
+    <!-- Step 3: Date & Time -->
+    <div class="wizard-card d-none" id="stepPanel-3">
+        <div class="mb-4">
+            <h3 class="h4" style="font-weight: 700; color: var(--dark-slate);">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-2 text-warning"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                Select Date & Time
+            </h3>
+            <p class="text-muted small">Choose your visit date to check barber availability.</p>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label class="form-label font-weight-bold text-muted small">Choose Date</label>
+                <input type="date" class="form-control" id="bookingDate" min="@DateTime.Today.ToString("yyyy-MM-dd")" onchange="loadTimeSlots()" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label font-weight-bold text-muted small">Available Slots</label>
+                <div id="timeSlotsContainer" class="border p-3 rounded bg-light" style="max-height: 200px; overflow-y: auto;">
+                    <p class="text-muted small text-center mb-0">Select a date first.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between">
+            <button class="btn btn-secondary" onclick="goToStep(2)">Previous</button>
+            <button class="btn btn-primary" id="btnNext-3" disabled onclick="prepareConfirmation()">Next</button>
+        </div>
+    </div>
+
+    <!-- Step 4: Remarks & Confirm -->
+    <div class="wizard-card d-none" id="stepPanel-4">
+        <div class="mb-4">
+            <h3 class="h4" style="font-weight: 700; color: var(--dark-slate);">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-2 text-warning"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                Confirm Appointment
+            </h3>
+            <p class="text-muted small">Review your booking summary and confirm.</p>
+        </div>
+
+        <div class="card bg-light border-0 mb-4" style="border-radius: 8px;">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <span class="text-muted small d-block">Service:</span>
+                        <strong id="summaryService" class="text-dark">Classic Haircut</strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted small d-block">Duration:</span>
+                        <strong id="summaryDuration" class="text-dark">30 mins</strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted small d-block">Barber:</span>
+                        <strong id="summaryBarber" class="text-dark">David Chen</strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted small d-block">Price:</span>
+                        <strong id="summaryPrice" class="text-primary-dark font-weight-bold">$25.00</strong>
+                    </div>
+                    <div class="col-12 border-top pt-2 mt-2">
+                        <span class="text-muted small d-block">Date & Time:</span>
+                        <strong id="summaryDateTime" class="text-dark">Oct 10, 2026 at 10:00 AM</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group mb-4">
+            <label class="form-label font-weight-bold text-muted small">Add Preference / Style Remarks (Optional)</label>
+            <textarea class="form-control" id="bookingRemarks" rows="3" placeholder="e.g. low fade, side part, light styling pomade..."></textarea>
+        </div>
+
+        <div class="d-flex justify-content-between">
+            <button class="btn btn-secondary" onclick="goToStep(3)">Previous</button>
+            <button class="btn btn-primary" onclick="submitBooking()" id="btnSubmitBooking">Book Now</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let selectedService = null;
+        let selectedBarber = null;
+        let selectedDate = null;
+        let selectedTime = null;
+
+        document.addEventListener("DOMContentLoaded", function() {
+            loadServices();
+            loadBarbers();
+        });
+
+        function loadServices() {
+            fetch('/Booking/GetServices')
+                .then(res => res.json())
+                .then(data => {
+                    const list = document.getElementById("servicesList");
+                    list.innerHTML = "";
+                    
+                    data.forEach(s => {
+                        const div = document.createElement("div");
+                        div.className = "wizard-item";
+                        div.onclick = () => selectServiceItem(div, s);
+                        div.innerHTML = `
+                            <div>
+                                <span class="wizard-item-title d-block">${s.serviceName}</span>
+                                <small class="text-muted">${s.category} • ${s.defaultDurationMinutes} mins</small>
+                            </div>
+                            <span class="wizard-item-price">$${s.basePrice.toFixed(2)}</span>
+                        `;
+                        list.appendChild(div);
+                    });
+                })
+                .catch(err => {
+                    console.error("Error loading services", err);
+                    document.getElementById("servicesList").innerHTML = "<p class='text-danger'>Error loading services.</p>";
+                });
+        }
+
+        function selectServiceItem(el, service) {
+            document.querySelectorAll("#servicesList .wizard-item").forEach(item => item.classList.remove("selected"));
+            el.classList.add("selected");
+            selectedService = service;
+            document.getElementById("btnNext-1").disabled = false;
+        }
+
+        function loadBarbers() {
+            fetch('/Booking/GetBarbers')
+                .then(res => res.json())
+                .then(data => {
+                    const list = document.getElementById("barbersList");
+                    list.innerHTML = "";
+                    
+                    data.forEach(b => {
+                        const div = document.createElement("div");
+                        div.className = "wizard-item";
+                        div.onclick = () => selectBarberItem(div, b);
+                        div.innerHTML = `
+                            <div>
+                                <span class="wizard-item-title d-block">${b.fullName}</span>
+                                <small class="text-muted">${b.specialization || 'Barber Specialist'}</small>
+                            </div>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                        `;
+                        list.appendChild(div);
+                    });
+                })
+                .catch(err => {
+                    console.error("Error loading barbers", err);
+                    document.getElementById("barbersList").innerHTML = "<p class='text-danger'>Error loading barbers.</p>";
+                });
+        }
+
+        function selectBarberItem(el, barber) {
+            document.querySelectorAll("#barbersList .wizard-item").forEach(item => item.classList.remove("selected"));
+            el.classList.add("selected");
+            selectedBarber = barber;
+            document.getElementById("btnNext-2").disabled = false;
+            
+            // Reset step 3 selections
+            document.getElementById("bookingDate").value = "";
+            document.getElementById("timeSlotsContainer").innerHTML = "<p class='text-muted small text-center mb-0'>Select a date first.</p>";
+            document.getElementById("btnNext-3").disabled = true;
+            selectedDate = null;
+            selectedTime = null;
+        }
+
+        function loadTimeSlots() {
+            const dateInput = document.getElementById("bookingDate").value;
+            if (!dateInput) return;
+
+            selectedDate = dateInput;
+            const container = document.getElementById("timeSlotsContainer");
+            container.innerHTML = `
+                <div class="text-center py-2">
+                    <div class="spinner-border spinner-border-sm text-warning" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            `;
+
+            fetch(`/Booking/GetAvailableTimes?employeeId=${selectedBarber.employeeId}&date=${dateInput}&duration=${selectedService.defaultDurationMinutes}`)
+                .then(res => res.json())
+                .then(slots => {
+                    container.innerHTML = "";
+                    if (slots.length === 0) {
+                        container.innerHTML = "<p class='text-danger small text-center mb-0'>No slots available on this date. Barber may be offline or fully booked.</p>";
+                        document.getElementById("btnNext-3").disabled = true;
+                        return;
+                    }
+
+                    slots.forEach(slot => {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "btn btn-outline-secondary btn-sm m-1 time-slot-btn";
+                        btn.innerText = slot;
+                        btn.onclick = () => selectTimeSlot(btn, slot);
+                        container.appendChild(btn);
+                    });
+                })
+                .catch(err => {
+                    console.error("Error slots", err);
+                    container.innerHTML = "<p class='text-danger small text-center mb-0'>Error loading slots.</p>";
+                });
+        }
+
+        function selectTimeSlot(btn, slot) {
+            document.querySelectorAll(".time-slot-btn").forEach(b => {
+                b.classList.remove("btn-warning", "text-white");
+                b.classList.add("btn-outline-secondary");
+            });
+            btn.classList.remove("btn-outline-secondary");
+            btn.classList.add("btn-warning", "text-white");
+            selectedTime = slot;
+            document.getElementById("btnNext-3").disabled = false;
+        }
+
+        function goToStep(step) {
+            // Hide all panels
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById(`stepPanel-${i}`).classList.add("d-none");
+                document.getElementById(`stepIndicator-${i}`).classList.remove("active", "completed");
+                if (i < step) {
+                    document.getElementById(`stepIndicator-${i}`).classList.add("completed");
+                }
+            }
+            // Show target panel
+            document.getElementById(`stepPanel-${step}`).classList.remove("d-none");
+            document.getElementById(`stepIndicator-${step}`).classList.add("active");
+        }
+
+        function prepareConfirmation() {
+            document.getElementById("summaryService").innerText = selectedService.serviceName;
+            document.getElementById("summaryDuration").innerText = `${selectedService.defaultDurationMinutes} mins`;
+            document.getElementById("summaryBarber").innerText = selectedBarber.fullName;
+            document.getElementById("summaryPrice").innerText = `$${selectedService.basePrice.toFixed(2)}`;
+            
+            // Format DateTime
+            const formattedDate = new Date(selectedDate + "T" + convertTo24Hour(selectedTime));
+            document.getElementById("summaryDateTime").innerText = formattedDate.toLocaleDateString('en-US', {
+                month: 'short', day: 'numeric', year: 'numeric'
+            }) + " at " + selectedTime;
+
+            goToStep(4);
+        }
+
+        function convertTo24Hour(timeStr) {
+            const [time, modifier] = timeStr.split(' ');
+            let [hours, minutes] = time.split(':');
+            if (hours === '12') hours = '00';
+            if (modifier === 'PM') hours = parseInt(hours, 10) + 12;
+            return `${hours.toString().padStart(2, '0')}:${minutes}:00`;
+        }
+
+        function submitBooking() {
+            const btn = document.getElementById("btnSubmitBooking");
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Booking...`;
+
+            // Prepare Form Data
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            const remarks = document.getElementById("bookingRemarks").value;
+            const bookingDateTime = selectedDate + "T" + convertTo24Hour(selectedTime);
+
+            const formData = new URLSearchParams();
+            formData.append("__RequestVerificationToken", token);
+            formData.append("serviceId", selectedService.serviceId);
+            formData.append("employeeId", selectedBarber.employeeId);
+            formData.append("bookingDateTime", bookingDateTime);
+            formData.append("remarks", remarks);
+
+            fetch('/Booking/Create', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: formData
+            })
+            .then(res => res.json())
+            .then(res => {
+                if (res.success) {
+                    alert(res.message);
+                    window.location.href = "/Customer/Index";
+                } else {
+                    alert("Booking failed: " + res.message);
+                    btn.disabled = false;
+                    btn.innerText = "Book Now";
+                }
+            })
+            .catch(err => {
+                console.error("Booking error", err);
+                alert("An error occurred during booking. Please try again.");
+                btn.disabled = false;
+                btn.innerText = "Book Now";
+            });
+        }
+    </script>
+}

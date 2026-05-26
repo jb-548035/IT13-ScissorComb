@@ -1,0 +1,105 @@
+﻿﻿@{
+ViewData["Title"] = "Scissor & Comb - Premium Barbershop";
+Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top" style="background: rgba(30,34,43,0.95); backdrop-filter: blur(10px);">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+                <img src="~/images/logo.png" alt="Logo" height="40"" />
+                <span style="font-weight: 800;">SCISSOR <span style="color: #c6a43b;">& COMB</span></span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="#home">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#services">Services</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#barbers">Barbers</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+                    <li class="nav-item">
+                        <a class="btn btn-outline-warning ms-2 px-4" asp-controller="Account" asp-action="Login">Login</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero-section">
+        <div class="hero-content">
+            <img src="~/images/logo.png" alt="Scissor & Comb" class="hero-logo">
+            <h1 class="hero-title">Where Style Meets <span>Precision</span></h1>
+            <p class="hero-subtitle">Experience premium grooming services from master barbers. Book your appointment today.</p>
+            <div class="d-flex gap-3 justify-content-center">
+                <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-lg px-5">Book Now</a>
+                <a href="#services" class="btn btn-outline-light btn-lg px-5">Learn More</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services" class="py-5" style="background: var(--gray-light);">
+        <div class="container">
+            <div class="text-center mb-5">
+                <span class="badge-status badge-confirmed">Premium Services</span>
+                <h2 class="display-5 fw-bold mt-3" style="color: var(--secondary);">Our Signature <span style="color: var(--primary);">Services</span></h2>
+                <p class="text-muted">Tailored grooming experiences for the modern gentleman</p>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body text-center p-4">
+                            <div class="mb-3" style="font-size: 3rem;">✂️</div>
+                            <h5 class="card-title fw-bold">Classic Haircut</h5>
+                            <p class="card-text text-muted">Traditional scissor cut with attention to detail</p>
+                            <span class="badge-status badge-completed">₱25.00</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body text-center p-4">
+                            <div class="mb-3" style="font-size: 3rem;">🪒</div>
+                            <h5 class="card-title fw-bold">Hot Towel Shave</h5>
+                            <p class="card-text text-muted">Luxurious straight razor shave experience</p>
+                            <span class="badge-status badge-completed">₱20.00</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body text-center p-4">
+                            <div class="mb-3" style="font-size: 3rem;">💈</div>
+                            <h5 class="card-title fw-bold">Full Package</h5>
+                            <p class="card-text text-muted">Cut + Shave + Treatment complete experience</p>
+                            <span class="badge-status badge-completed">₱85.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center py-4" style="background: var(--secondary); color: white;">
+        <div class="container">
+            <p class="mb-0">© 2026 Scissor & Comb Barbershop. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

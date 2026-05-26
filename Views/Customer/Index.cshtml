@@ -1,0 +1,200 @@
+@model IEnumerable<ScissorCombApp.Models.Appointment>
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Customer Dashboard";
+    var crmUser = (ScissorCombApp.Models.User)ViewBag.CrmUser;
+}
+
+<div class="row g-4">
+    <!-- Left Column: User Info Card -->
+    <div class="col-lg-4">
+        <div class="profile-card text-center">
+            <h4 class="h5 text-start border-bottom pb-2 mb-4 text-uppercase font-weight-bold" style="color: var(--dark-slate); letter-spacing: 0.5px;">Your Info</h4>
+            
+            <!-- Avatar Circle with Initial -->
+            <div class="profile-avatar mb-3">
+                @(string.IsNullOrEmpty(crmUser.FirstName) ? "C" : crmUser.FirstName[0].ToString().ToUpper())
+            </div>
+
+            <h3 class="h4 mb-1" style="font-weight: 700;">@crmUser.FullName</h3>
+            <p class="text-muted small mb-4">@crmUser.Email</p>
+
+            <div class="text-start mb-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Birthdate:</span>
+                    <strong class="small">@(crmUser.BirthDate?.ToString("MMMM dd, yyyy") ?? "Not Set")</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Phone:</span>
+                    <strong class="small">@crmUser.ContactNum</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted small">Notification:</span>
+                    <strong class="small text-primary-dark">@crmUser.PreferredNotification</strong>
+                </div>
+            </div>
+
+            <!-- Loyalty Status Section -->
+            <div class="p-3 bg-light rounded text-start" style="border: 1px dashed var(--primary);">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="font-weight-bold small text-muted">Loyalty Tier:</span>
+                    <span class="badge bg-warning text-dark font-weight-bold">@(crmUser.CustomerLoyalty?.LoyaltyLevel ?? "Bronze")</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="font-weight-bold small text-muted">Loyalty Points:</span>
+                    <span class="h5 mb-0 text-primary-dark font-weight-bold">@(crmUser.LoyaltyPoints) pts</span>
+                </div>
+            </div>
+        </div>
+
+        @if (crmUser.StyleFormula != null || crmUser.PreferenceNotes != null)
+        {
+            <div class="profile-card mt-3">
+                <h4 class="h5 border-bottom pb-2 mb-3 text-uppercase font-weight-bold" style="color: var(--dark-slate); letter-spacing: 0.5px;">My Stylist Notes</h4>
+                @if (!string.IsNullOrEmpty(crmUser.StyleFormula))
+                {
+                    <div class="mb-3">
+                        <span class="text-muted small d-block">Style Formula:</span>
+                        <p class="small bg-light p-2 rounded mb-0">@crmUser.StyleFormula</p>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(crmUser.PreferenceNotes))
+                {
+                    <div>
+                        <span class="text-muted small d-block">Preferences:</span>
+                        <p class="small bg-light p-2 rounded mb-0">@crmUser.PreferenceNotes</p>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Right Column: Booking History -->
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="btn-group" role="group">
+                <button class="btn btn-warning text-white font-weight-bold active px-4">Appointments</button>
+            </div>
+            
+            <a href="/Booking/Wizard" class="btn btn-outline-success font-weight-bold d-flex align-items-center gap-2" style="border-width: 2px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                Request Appointment
+            </a>
+        </div>
+
+        <div class="custom-table-container">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Barber</th>
+                        <th>Date & Time</th>
+                        <th>Price</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                No appointments found. Request an appointment to get started!
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var app in Model)
+                        {
+                            var serviceName = app.AppointmentServices.FirstOrDefault()?.Service.ServiceName ?? "Custom Service";
+                            var badgeClass = app.Status switch
+                            {
+                                "Pending" => "badge-pending",
+                                "Confirmed" => "badge-confirmed",
+                                "Completed" => "badge-completed",
+                                "Cancelled" => "badge-cancelled",
+                                _ => "badge-secondary"
+                            };
+
+                            <tr>
+                                <td><strong>@serviceName</strong></td>
+                                <td>@app.Employee.FullName</td>
+                                <td>
+                                    <span class="d-block">@app.AppointmentDatetime.ToString("MMM dd, yyyy")</span>
+                                    <small class="text-muted">@app.AppointmentDatetime.ToString("hh:mm tt") (@app.DurationMinutes mins)</small>
+                                </td>
+                                <td>$@app.TotalPrice.ToString("F2")</td>
+                                <td>
+                                    <span class="badge-status @badgeClass">@app.Status</span>
+                                </td>
+                                <td>
+                                    @if (app.Status == "Completed" && !app.Feedbacks.Any())
+                                    {
+                                        <button class="btn btn-sm btn-primary py-1 px-2 font-weight-bold" data-bs-toggle="modal" data-bs-target="#feedbackModal-@app.AppointmentId">
+                                            Feedback
+                                        </button>
+
+                                        <!-- Feedback Modal -->
+                                        <div class="modal fade" id="feedbackModal-@app.AppointmentId" tabindex="-1" aria-hidden="true">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title font-weight-bold">Submit Service Feedback</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                    </div>
+                                                    <form asp-action="SubmitFeedback" method="post">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="appointmentId" value="@app.AppointmentId" />
+                                                        <div class="modal-body">
+                                                            <div class="mb-3">
+                                                                <label class="form-label font-weight-bold text-muted small">Select Rating (1-5 Stars)</label>
+                                                                <select name="rating" class="form-select">
+                                                                    <option value="5">5 Stars - Excellent</option>
+                                                                    <option value="4">4 Stars - Very Good</option>
+                                                                    <option value="3">3 Stars - Good</option>
+                                                                    <option value="2">2 Stars - Fair</option>
+                                                                    <option value="1">1 Star - Poor</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label font-weight-bold text-muted small">Feedback Category</label>
+                                                                <select name="category" class="form-select">
+                                                                    <option value="Service">Service Quality</option>
+                                                                    <option value="Cleanliness">Cleanliness</option>
+                                                                    <option value="WaitTime">Wait Time</option>
+                                                                    <option value="Staff">Barber Conduct</option>
+                                                                    <option value="Ambiance">Shop Ambiance</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label font-weight-bold text-muted small">Comments / Reviews</label>
+                                                                <textarea name="comments" rows="3" class="form-control" placeholder="Share your experience..."></textarea>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                                                            <button type="submit" class="btn btn-primary btn-sm">Submit Review</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                    else if (app.Status == "Completed" && app.Feedbacks.Any())
+                                    {
+                                        <span class="text-success small font-weight-bold">Reviewed ✓</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">-</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

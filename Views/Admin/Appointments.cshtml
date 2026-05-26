@@ -1,0 +1,162 @@
+@model IEnumerable<ScissorCombApp.Models.Appointment>
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Appointments Management";
+    var services = (IEnumerable<ScissorCombApp.Models.Service>)ViewBag.Services;
+    var employees = (IEnumerable<ScissorCombApp.Models.Employee>)ViewBag.Employees;
+    var customers = (IEnumerable<ScissorCombApp.Models.User>)ViewBag.Customers;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="h5 mb-0 font-weight-bold text-uppercase" style="color: var(--dark-slate); letter-spacing: 0.5px;">All Bookings & Visits</h3>
+    
+    <button class="btn btn-outline-success font-weight-bold d-flex align-items-center gap-2" style="border-width: 2px;" data-bs-toggle="modal" data-bs-target="#walkInModal">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        New Walk-in Booking
+    </button>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="custom-table-container">
+    <table class="custom-table">
+        <thead>
+            <tr>
+                <th>Customer</th>
+                <th>Service</th>
+                <th>Barber</th>
+                <th>Date & Time</th>
+                <th>Total Price</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var app in Model)
+            {
+                var serviceName = app.AppointmentServices.FirstOrDefault()?.Service.ServiceName ?? "Custom Service";
+                var badgeClass = app.Status switch
+                {
+                    "Pending" => "badge-pending",
+                    "Confirmed" => "badge-confirmed",
+                    "Completed" => "badge-completed",
+                    "Cancelled" => "badge-cancelled",
+                    _ => "badge-secondary"
+                };
+
+                <tr>
+                    <td><strong>@app.User.FullName</strong><br/><small class="text-muted">@app.User.ContactNum</small></td>
+                    <td>@serviceName</td>
+                    <td>@app.Employee.FullName</td>
+                    <td>
+                        <span class="d-block">@app.AppointmentDatetime.ToString("yyyy-MM-dd")</span>
+                        <small class="text-muted">@app.AppointmentDatetime.ToString("hh:mm tt") (@app.DurationMinutes min)</small>
+                    </td>
+                    <td>$@app.TotalPrice.ToString("F2")</td>
+                    <td>
+                        <span class="badge-status @badgeClass">@app.Status</span>
+                    </td>
+                    <td>
+                        @if (app.Status == "Pending" || app.Status == "Confirmed")
+                        {
+                            <form asp-action="UpdateAppointmentStatus" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="appointmentId" value="@app.AppointmentId" />
+                                <input type="hidden" name="status" value="Completed" />
+                                <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2 font-weight-bold">Complete</button>
+                            </form>
+
+                            <form asp-action="UpdateAppointmentStatus" method="post" class="d-inline" onsubmit="return confirm('Cancel this appointment?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="appointmentId" value="@app.AppointmentId" />
+                                <input type="hidden" name="status" value="Cancelled" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2 font-weight-bold">Cancel</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="text-muted small">-</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- Walk-In Booking Modal -->
+<div class="modal fade" id="walkInModal" tabindex="-1" aria-labelledby="walkInModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title font-weight-bold" id="walkInModalLabel">Schedule Walk-In Appointment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="CreateWalkIn" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold text-muted small">Select Customer</label>
+                        <select name="userId" class="form-select" required>
+                            <option value="">-- Choose Customer --</option>
+                            @foreach (var c in customers)
+                            {
+                                <option value="@c.UserId">@c.FullName (@c.ContactNum)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold text-muted small">Select Service</label>
+                        <select name="serviceId" class="form-select" required>
+                            <option value="">-- Choose Service --</option>
+                            @foreach (var s in services)
+                            {
+                                <option value="@s.ServiceId">@s.ServiceName - $@s.BasePrice (@s.DefaultDurationMinutes mins)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold text-muted small">Select Barber</label>
+                        <select name="employeeId" class="form-select" required>
+                            <option value="">-- Choose Barber --</option>
+                            @foreach (var e in employees)
+                            {
+                                <option value="@e.EmployeeId">@e.FullName - @(e.Specialization ?? "Stylist")</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold text-muted small">Date & Time</label>
+                        <input type="datetime-local" name="bookingDateTime" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold text-muted small">Preferences / Styling Remarks</label>
+                        <textarea name="remarks" rows="2" class="form-control" placeholder="Style details or preferences..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Create Appointment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

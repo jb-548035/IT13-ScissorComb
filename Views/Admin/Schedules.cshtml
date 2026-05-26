@@ -1,0 +1,103 @@
+@model ScissorCombApp.Models.Employee
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Work Schedules: " + Model.FullName;
+}
+
+<div class="mb-3">
+    <a asp-action="Employees" class="btn btn-secondary btn-sm">← Back to Barbers List</a>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row g-4">
+    <!-- Left Column: Add Schedule Form -->
+    <div class="col-lg-4">
+        <div class="profile-card">
+            <h4 class="h5 border-bottom pb-2 mb-4 text-uppercase font-weight-bold" style="color: var(--dark-slate);">Add Work Shift</h4>
+            
+            <form asp-action="CreateSchedule" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="employeeId" value="@Model.EmployeeId" />
+
+                <div class="mb-3">
+                    <label class="form-label font-weight-bold text-muted small">Work Date</label>
+                    <input type="date" name="workDate" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label font-weight-bold text-muted small">Start Time</label>
+                    <input type="time" name="startTime" class="form-control" value="09:00" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label font-weight-bold text-muted small">End Time</label>
+                    <input type="time" name="endTime" class="form-control" value="18:00" required />
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label font-weight-bold text-muted small">Shift Type</label>
+                    <select name="shiftType" class="form-select">
+                        <option value="Morning">Morning Shift</option>
+                        <option value="Afternoon">Afternoon Shift</option>
+                        <option value="Evening">Evening Shift</option>
+                        <option value="FullDay" selected>Full Day Shift</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-sm px-4 w-100">Add Shift to Calendar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right Column: Shift Calendar / List -->
+    <div class="col-lg-8">
+        <h4 class="h5 mb-3 font-weight-bold text-uppercase" style="color: var(--dark-slate);">Work Calendar & Availability</h4>
+        
+        <div class="custom-table-container">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Work Date</th>
+                        <th>Hours</th>
+                        <th>Shift Type</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Schedules.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">
+                                No scheduled work shifts found.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var s in Model.Schedules.OrderByDescending(s => s.WorkDate))
+                        {
+                            var today = DateTime.Today;
+                            var dateClass = s.WorkDate < today ? "text-muted" : "font-weight-bold";
+
+                            <tr>
+                                <td class="@dateClass">@s.WorkDate.ToString("yyyy-MM-dd") (@s.WorkDate.DayOfWeek)</td>
+                                <td>@DateTime.Today.Add(s.StartTime).ToString("hh:mm tt") - @DateTime.Today.Add(s.EndTime).ToString("hh:mm tt")</td>
+                                <td>@s.ShiftType</td>
+                                <td>
+                                    <span class="badge bg-success">@s.Status</span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

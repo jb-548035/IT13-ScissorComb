@@ -1,0 +1,328 @@
+@model IEnumerable<ScissorCombApp.Models.Appointment>
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Admin Dashboard";
+}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+    .metric-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    transition: transform 0.2s;
+    }
+
+    .metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .metric-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0.5rem 0;
+    }
+
+    .metric-label {
+    color: #6c757d;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    }
+
+    .chart-container {
+    background: white;
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .growth-up {
+    color: #28a745;
+    }
+
+    .growth-down {
+    color: #dc3545;
+    }
+
+    .btn-export {
+    background: #1e222b;
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    }
+
+    .btn-export:hover {
+    background: #c6a43b;
+    color: #1e222b;
+    }
+</style>
+<!-- Metrics Row (Matches Screenshot 4 layout) -->
+<div class="metric-row">
+    <!-- Card 1: Customer Growth Rate -->
+    <div class="metric-card card-growth">
+        <div class="metric-info">
+            <h3>Customer Growth Rate</h3>
+            <p class="metric-value">@ViewBag.GrowthRate</p>
+        </div>
+        <div class="metric-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+        </div>
+    </div>
+
+    <!-- Card 2: Total Appointments -->
+    <div class="metric-card card-appointments">
+        <div class="metric-info">
+            <h3>Total Appointments</h3>
+            <p class="metric-value">@ViewBag.TotalAppointments</p>
+        </div>
+        <div class="metric-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        </div>
+    </div>
+
+    <!-- Card 3: New Customers -->
+    <div class="metric-card card-customers">
+        <div class="metric-info">
+            <h3>New Customers</h3>
+            <p class="metric-value">@ViewBag.NewCustomers</p>
+        </div>
+        <div class="metric-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>
+        </div>
+    </div>
+
+    <!-- Card 4: Avg Rating -->
+    <div class="metric-card card-rating">
+        <div class="metric-info">
+            <h3>Avg Rating</h3>
+            <p class="metric-value">@ViewBag.AvgRating</p>
+        </div>
+        <div class="metric-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+        </div>
+    </div>
+</div>
+
+<!-- Appointments List -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="h5 mb-0 font-weight-bold text-uppercase" style="color: var(--dark-slate); letter-spacing: 0.5px;">Upcoming Appointments</h3>
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success py-1 px-3 mb-0 small alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="padding: 0.5rem 0.75rem;"></button>
+        </div>
+    }
+</div>
+
+<div class="custom-table-container">
+    <table class="custom-table">
+        <thead>
+            <tr>
+                <th>Customer</th>
+                <th>Service</th>
+                <th>Barber</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">
+                        No upcoming appointments recorded yet.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                foreach (var app in Model)
+                {
+                    var serviceName = app.AppointmentServices.FirstOrDefault()?.Service.ServiceName ?? "Custom Service";
+                    var badgeClass = app.Status switch
+                    {
+                        "Pending" => "badge-pending",
+                        "Confirmed" => "badge-confirmed",
+                        "Completed" => "badge-completed",
+                        "Cancelled" => "badge-cancelled",
+                        _ => "badge-secondary"
+                    };
+
+                    <tr>
+                        <td><strong>@app.User.FullName</strong></td>
+                        <td>@serviceName</td>
+                        <td>@app.Employee.FullName</td>
+                        <td>@app.AppointmentDatetime.ToString("MMM dd, yyyy")</td>
+                        <td>@app.AppointmentDatetime.ToString("hh:mm tt")</td>
+                        <td>
+                            <span class="badge-status @badgeClass">@app.Status</span>
+                        </td>
+                        <td>
+                            <div class="dropdown">
+                                <button class="btn btn-secondary btn-sm dropdown-toggle py-1 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.8rem;">
+                                    Manage
+                                </button>
+                                <ul class="dropdown-menu">
+                                    @if (app.Status == "Pending")
+                                    {
+                                        <li>
+                                            <form asp-action="UpdateAppointmentStatus" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="appointmentId" value="@app.AppointmentId" />
+                                                <input type="hidden" name="status" value="Confirmed" />
+                                                <button type="submit" class="dropdown-item text-success small">Confirm Booking</button>
+                                            </form>
+                                        </li>
+                                    }
+                                    @if (app.Status == "Confirmed")
+                                    {
+                                        <li>
+                                            <form asp-action="UpdateAppointmentStatus" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="appointmentId" value="@app.AppointmentId" />
+                                                <input type="hidden" name="status" value="Completed" />
+                                                <button type="submit" class="dropdown-item text-primary small">Complete Visit</button>
+                                            </form>
+                                        </li>
+                                    }
+                                    @if (app.Status != "Completed" && app.Status != "Cancelled")
+                                    {
+                                        <li>
+                                            <form asp-action="UpdateAppointmentStatus" method="post" onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="appointmentId" value="@app.AppointmentId" />
+                                                <input type="hidden" name="status" value="Cancelled" />
+                                                <button type="submit" class="dropdown-item text-danger small">Cancel / Reject</button>
+                                            </form>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="chart-container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0 font-weight-bold">Daily Revenue (Last 7 Days)</h5>
+            </div>
+            <canvas id="revenueChart" height="250"></canvas>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="chart-container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0 font-weight-bold">Service Popularity</h5>
+            </div>
+            <canvas id="serviceChart" height="250"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="chart-container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0 font-weight-bold">Top Performing Barbers</h5>
+            </div>
+            <canvas id="barberChart" height="250"></canvas>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="chart-container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0 font-weight-bold">Weekly Appointment Trends</h5>
+            </div>
+            <canvas id="trendsChart" height="250"></canvas>
+        </div>
+    </div>
+</div>
+<script>
+    // Revenue Chart
+    const revenueData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.DailyRevenue));
+    if (document.getElementById('revenueChart')) {
+    new Chart(document.getElementById('revenueChart'), {
+    type: 'line',
+    data: {
+    labels: revenueData.map(d => d.Label),
+    datasets: [{
+    label: 'Revenue (₱)',
+    data: revenueData.map(d => d.Value),
+    borderColor: '#c6a43b',
+    backgroundColor: 'rgba(198, 164, 59, 0.1)',
+    fill: true,
+    tension: 0.4
+    }]
+    },
+    options: { responsive: true, maintainAspectRatio: true }
+    });
+    }
+
+    // Service Popularity Chart
+    const serviceData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ServiceStats));
+    if (document.getElementById('serviceChart')) {
+    new Chart(document.getElementById('serviceChart'), {
+    type: 'doughnut',
+    data: {
+    labels: serviceData.map(d => d.Label),
+    datasets: [{
+    data: serviceData.map(d => d.Value),
+    backgroundColor: ['#c6a43b', '#1e222b', '#28a745', '#17a2b8', '#ffc107']
+    }]
+    },
+    options: { responsive: true, maintainAspectRatio: true }
+    });
+    }
+
+    // Barber Performance Chart
+    const barberData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.EmployeeStats));
+    if (document.getElementById('barberChart')) {
+    new Chart(document.getElementById('barberChart'), {
+    type: 'bar',
+    data: {
+    labels: barberData.map(d => d.Label),
+    datasets: [{
+    label: 'Appointments Completed',
+    data: barberData.map(d => d.Value),
+    backgroundColor: '#1e222b',
+    borderRadius: 4
+    }]
+    },
+    options: { responsive: true, maintainAspectRatio: true }
+    });
+    }
+
+    // Weekly Trends Chart
+    const trendsData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.WeeklyTrends));
+    if (document.getElementById('trendsChart')) {
+    new Chart(document.getElementById('trendsChart'), {
+    type: 'line',
+    data: {
+    labels: trendsData.map(d => d.Label),
+    datasets: [{
+    label: 'Appointments',
+    data: trendsData.map(d => d.Value),
+    borderColor: '#28a745',
+    backgroundColor: 'rgba(40, 167, 69, 0.1)',
+    fill: true
+    }]
+    },
+    options: { responsive: true, maintainAspectRatio: true }
+    });
+    }
+</script>

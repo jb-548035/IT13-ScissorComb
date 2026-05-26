@@ -1,0 +1,107 @@
+@model IEnumerable<ScissorCombApp.Models.Employee>
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Barber & Staff Management";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="h5 mb-0 font-weight-bold text-uppercase" style="color: var(--dark-slate); letter-spacing: 0.5px;">Barbershop Employees</h3>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="custom-table-container">
+    <table class="custom-table">
+        <thead>
+            <tr>
+                <th>Barber Name</th>
+                <th>Contact Info</th>
+                <th>Specialization</th>
+                <th>Commission Rate</th>
+                <th>Hire Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var e in Model)
+            {
+                var statusClass = e.Status switch
+                {
+                    "Active" => "text-success",
+                    "Inactive" => "text-muted",
+                    "OnLeave" => "text-warning",
+                    "Terminated" => "text-danger",
+                    _ => ""
+                };
+
+                <tr>
+                    <td><strong>@e.FullName</strong></td>
+                    <td>
+                        <span class="d-block">@e.User.Email</span>
+                        <small class="text-muted">@e.Contactnum</small>
+                    </td>
+                    <td>@(e.Specialization ?? "General Haircuts")</td>
+                    <td>@e.CommissionRate.ToString("F2")%</td>
+                    <td>@e.HireDate.ToString("yyyy-MM-dd")</td>
+                    <td><strong class="@statusClass">@e.Status</strong></td>
+                    <td>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-outline-secondary py-1 px-2 font-weight-bold" data-bs-toggle="modal" data-bs-target="#editEmployeeModal-@e.EmployeeId">
+                                Edit
+                            </button>
+                            <a asp-action="Schedules" asp-route-id="@e.EmployeeId" class="btn btn-sm btn-outline-primary py-1 px-2 font-weight-bold">
+                                Shifts
+                            </a>
+                        </div>
+
+                        <!-- Edit Barber Modal -->
+                        <div class="modal fade" id="editEmployeeModal-@e.EmployeeId" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <div class="modal-content text-start">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title font-weight-bold">Edit Barber Profile: @e.FullName</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <form asp-action="UpdateEmployeeStatus" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="employeeId" value="@e.EmployeeId" />
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label class="form-label font-weight-bold text-muted small">Specialization</label>
+                                                <input type="text" name="specialization" class="form-control" value="@e.Specialization" placeholder="e.g. Haircuts, Shaves, Fades" />
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label font-weight-bold text-muted small">Commission Rate (%)</label>
+                                                <input type="number" name="commissionRate" class="form-control" value="@e.CommissionRate" step="0.01" min="0" max="100" />
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label font-weight-bold text-muted small">Employment Status</label>
+                                                <select name="status" class="form-select">
+                                                    <option value="Active" selected="@(e.Status == "Active")">Active</option>
+                                                    <option value="Inactive" selected="@(e.Status == "Inactive")">Inactive</option>
+                                                    <option value="OnLeave" selected="@(e.Status == "OnLeave")">On Leave</option>
+                                                    <option value="Terminated" selected="@(e.Status == "Terminated")">Terminated</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                                            <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
