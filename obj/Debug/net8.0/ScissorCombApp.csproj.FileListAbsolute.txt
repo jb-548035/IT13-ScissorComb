@@ -151,3 +151,4 @@ C:\Users\User\Desktop\c#\Scissor_Comb_Barbershop\ScissorCombApp\obj\Debug\net8.0
 C:\Users\User\Desktop\c#\Scissor_Comb_Barbershop\ScissorCombApp\obj\Debug\net8.0\ScissorCombApp.genruntimeconfig.cache
 C:\Users\User\Desktop\c#\Scissor_Comb_Barbershop\ScissorCombApp\obj\Debug\net8.0\ref\ScissorCombApp.dll
 C:\Users\User\Desktop\c#\Scissor_Comb_Barbershop\ScissorCombApp\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt
+C:\Users\User\Desktop\c#\Scissor_Comb_Barbershop\ScissorCombApp\obj\Debug\net8.0\ScissorCombApp.sourcelink.json
